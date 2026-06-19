@@ -9,7 +9,8 @@ public class Main {
 
         Scanner scanner = new Scanner(System.in);
 
-        File currentDirectory = new File(System.getProperty("user.dir"));
+        File currentDirectory =
+                new File(System.getProperty("user.dir"));
 
         while (true) {
 
@@ -29,7 +30,8 @@ public class Main {
 
             // pwd
             else if (command.equals("pwd")) {
-                System.out.println(currentDirectory.getCanonicalPath());
+                System.out.println(
+                        currentDirectory.getCanonicalPath());
             }
 
             // cd
@@ -39,11 +41,17 @@ public class Main {
 
                 File newDir;
 
-                if (path.startsWith("/")) {
-                    // absolute path
+                if (path.equals("~")) {
+
+                    String home = System.getenv("HOME");
+                    newDir = new File(home);
+
+                } else if (path.startsWith("/")) {
+
                     newDir = new File(path);
+
                 } else {
-                    // relative path
+
                     newDir = new File(currentDirectory, path);
                 }
 
@@ -53,7 +61,8 @@ public class Main {
                     currentDirectory = newDir;
                 } else {
                     System.out.println(
-                            "cd: " + path + ": No such file or directory");
+                            "cd: " + path
+                                    + ": No such file or directory");
                 }
             }
 
@@ -68,12 +77,14 @@ public class Main {
                         || cmd.equals("pwd")
                         || cmd.equals("cd")) {
 
-                    System.out.println(cmd + " is a shell builtin");
+                    System.out.println(
+                            cmd + " is a shell builtin");
 
                 } else {
 
                     String pathEnv = System.getenv("PATH");
-                    String[] paths = pathEnv.split(File.pathSeparator);
+                    String[] paths =
+                            pathEnv.split(File.pathSeparator);
 
                     boolean found = false;
 
@@ -81,9 +92,13 @@ public class Main {
 
                         File file = new File(path, cmd);
 
-                        if (file.exists() && file.canExecute()) {
+                        if (file.exists()
+                                && file.canExecute()) {
+
                             System.out.println(
-                                    cmd + " is " + file.getAbsolutePath());
+                                    cmd + " is "
+                                            + file.getAbsolutePath());
+
                             found = true;
                             break;
                         }
@@ -102,7 +117,8 @@ public class Main {
                 String cmd = parts[0];
 
                 String pathEnv = System.getenv("PATH");
-                String[] paths = pathEnv.split(File.pathSeparator);
+                String[] paths =
+                        pathEnv.split(File.pathSeparator);
 
                 File executable = null;
 
@@ -110,7 +126,9 @@ public class Main {
 
                     File file = new File(path, cmd);
 
-                    if (file.exists() && file.canExecute()) {
+                    if (file.exists()
+                            && file.canExecute()) {
+
                         executable = file;
                         break;
                     }
@@ -118,15 +136,20 @@ public class Main {
 
                 if (executable != null) {
 
-                    List<String> processArgs = new ArrayList<>();
+                    List<String> processArgs =
+                            new ArrayList<>();
 
                     processArgs.add(cmd);
 
-                    for (int i = 1; i < parts.length; i++) {
+                    for (int i = 1;
+                         i < parts.length;
+                         i++) {
+
                         processArgs.add(parts[i]);
                     }
 
-                    ProcessBuilder pb = new ProcessBuilder(processArgs);
+                    ProcessBuilder pb =
+                            new ProcessBuilder(processArgs);
 
                     pb.directory(currentDirectory);
 
@@ -139,9 +162,11 @@ public class Main {
                     Process process = pb.start();
 
                     Scanner processOutput =
-                            new Scanner(process.getInputStream());
+                            new Scanner(
+                                    process.getInputStream());
 
                     while (processOutput.hasNextLine()) {
+
                         System.out.println(
                                 processOutput.nextLine());
                     }
@@ -150,6 +175,7 @@ public class Main {
                     processOutput.close();
 
                 } else {
+
                     System.out.println(
                             command + ": command not found");
                 }
