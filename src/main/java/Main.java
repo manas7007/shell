@@ -5,7 +5,8 @@ import java.util.List;
 
 public class Main {
 
-  private static List<String> parseCommand(String input) {
+  
+      private static List<String> parseCommand(String input) {
 
     List<String> tokens = new ArrayList<>();
     StringBuilder current = new StringBuilder();
@@ -29,20 +30,54 @@ public class Main {
             continue;
         }
 
-        // Backslash escaping ONLY outside quotes
+        // Backslashes inside single quotes are literal
+        if (c == '\\' && inSingleQuotes) {
+            current.append('\\');
+            continue;
+        }
+
+        // Backslashes inside double quotes
+        if (c == '\\' && inDoubleQuotes) {
+
+            if (i + 1 < input.length()) {
+
+                char next = input.charAt(i + 1);
+
+                // \" -> "
+                if (next == '"') {
+                    current.append('"');
+                    i++;
+                    continue;
+                }
+
+                // \\ -> \
+                if (next == '\\') {
+                    current.append('\\');
+                    i++;
+                    continue;
+                }
+
+                // For all other characters, keep the backslash
+                current.append('\\');
+                continue;
+            }
+
+            current.append('\\');
+            continue;
+        }
+
+        // Backslashes outside quotes
         if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
 
             if (i + 1 < input.length()) {
                 current.append(input.charAt(i + 1));
                 i++;
-            } else {
-                current.append('\\');
             }
 
             continue;
         }
 
-        // Split on spaces only outside quotes
+        // Split on whitespace outside quotes
         if (Character.isWhitespace(c)
                 && !inSingleQuotes
                 && !inDoubleQuotes) {
