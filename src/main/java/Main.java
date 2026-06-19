@@ -29,7 +29,7 @@ public class Main {
 
             // pwd
             else if (command.equals("pwd")) {
-                System.out.println(currentDirectory.getAbsolutePath());
+                System.out.println(currentDirectory.getCanonicalPath());
             }
 
             // cd
@@ -37,12 +37,23 @@ public class Main {
 
                 String path = command.substring(3);
 
-                File newDir = new File(path);
+                File newDir;
+
+                if (path.startsWith("/")) {
+                    // absolute path
+                    newDir = new File(path);
+                } else {
+                    // relative path
+                    newDir = new File(currentDirectory, path);
+                }
+
+                newDir = newDir.getCanonicalFile();
 
                 if (newDir.exists() && newDir.isDirectory()) {
                     currentDirectory = newDir;
                 } else {
-                    System.out.println("cd: " + path + ": No such file or directory");
+                    System.out.println(
+                            "cd: " + path + ": No such file or directory");
                 }
             }
 
@@ -58,6 +69,7 @@ public class Main {
                         || cmd.equals("cd")) {
 
                     System.out.println(cmd + " is a shell builtin");
+
                 } else {
 
                     String pathEnv = System.getenv("PATH");
@@ -118,7 +130,9 @@ public class Main {
 
                     pb.directory(currentDirectory);
 
-                    pb.environment().put("PATH", System.getenv("PATH"));
+                    pb.environment().put(
+                            "PATH",
+                            System.getenv("PATH"));
 
                     pb.redirectErrorStream(true);
 
@@ -128,14 +142,16 @@ public class Main {
                             new Scanner(process.getInputStream());
 
                     while (processOutput.hasNextLine()) {
-                        System.out.println(processOutput.nextLine());
+                        System.out.println(
+                                processOutput.nextLine());
                     }
 
                     process.waitFor();
                     processOutput.close();
 
                 } else {
-                    System.out.println(command + ": command not found");
+                    System.out.println(
+                            command + ": command not found");
                 }
             }
         }
