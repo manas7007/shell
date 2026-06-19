@@ -9,6 +9,8 @@ public class Main {
 
         Scanner scanner = new Scanner(System.in);
 
+        File currentDirectory = new File(System.getProperty("user.dir"));
+
         while (true) {
 
             System.out.print("$ ");
@@ -27,7 +29,21 @@ public class Main {
 
             // pwd
             else if (command.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                System.out.println(currentDirectory.getAbsolutePath());
+            }
+
+            // cd
+            else if (command.startsWith("cd ")) {
+
+                String path = command.substring(3);
+
+                File newDir = new File(path);
+
+                if (newDir.exists() && newDir.isDirectory()) {
+                    currentDirectory = newDir;
+                } else {
+                    System.out.println("cd: " + path + ": No such file or directory");
+                }
             }
 
             // type
@@ -38,7 +54,8 @@ public class Main {
                 if (cmd.equals("echo")
                         || cmd.equals("exit")
                         || cmd.equals("type")
-                        || cmd.equals("pwd")) {
+                        || cmd.equals("pwd")
+                        || cmd.equals("cd")) {
 
                     System.out.println(cmd + " is a shell builtin");
                 } else {
@@ -99,6 +116,8 @@ public class Main {
 
                     ProcessBuilder pb = new ProcessBuilder(processArgs);
 
+                    pb.directory(currentDirectory);
+
                     pb.environment().put("PATH", System.getenv("PATH"));
 
                     pb.redirectErrorStream(true);
@@ -113,6 +132,8 @@ public class Main {
                     }
 
                     process.waitFor();
+                    processOutput.close();
+
                 } else {
                     System.out.println(command + ": command not found");
                 }
