@@ -25,6 +25,11 @@ public class Main {
                 System.out.println(command.substring(5));
             }
 
+            // pwd
+            else if (command.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
+            }
+
             // type
             else if (command.startsWith("type ")) {
 
@@ -32,7 +37,8 @@ public class Main {
 
                 if (cmd.equals("echo")
                         || cmd.equals("exit")
-                        || cmd.equals("type")) {
+                        || cmd.equals("type")
+                        || cmd.equals("pwd")) {
 
                     System.out.println(cmd + " is a shell builtin");
                 } else {
@@ -85,7 +91,6 @@ public class Main {
 
                     List<String> processArgs = new ArrayList<>();
 
-                    // IMPORTANT: use command name, not absolute path
                     processArgs.add(cmd);
 
                     for (int i = 1; i < parts.length; i++) {
@@ -94,7 +99,6 @@ public class Main {
 
                     ProcessBuilder pb = new ProcessBuilder(processArgs);
 
-                    // keep PATH so executable can be found
                     pb.environment().put("PATH", System.getenv("PATH"));
 
                     pb.redirectErrorStream(true);
