@@ -5,6 +5,42 @@ import java.util.List;
 
 public class Main {
 
+    private static List<String> parseCommand(String input) {
+
+        List<String> tokens = new ArrayList<>();
+
+        StringBuilder current = new StringBuilder();
+
+        boolean inSingleQuotes = false;
+
+        for (int i = 0; i < input.length(); i++) {
+
+            char c = input.charAt(i);
+
+            if (c == '\'') {
+                inSingleQuotes = !inSingleQuotes;
+                continue;
+            }
+
+            if (Character.isWhitespace(c) && !inSingleQuotes) {
+
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+
+            } else {
+                current.append(c);
+            }
+        }
+
+        if (current.length() > 0) {
+            tokens.add(current.toString());
+        }
+
+        return tokens;
+    }
+
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
@@ -18,6 +54,10 @@ public class Main {
 
             String command = scanner.nextLine();
 
+            if (command.isEmpty()) {
+                continue;
+            }
+
             // exit
             if (command.equals("exit")) {
                 break;
@@ -25,11 +65,26 @@ public class Main {
 
             // echo
             else if (command.startsWith("echo ")) {
-                System.out.println(command.substring(5));
+
+                List<String> parts = parseCommand(command);
+
+                StringBuilder output = new StringBuilder();
+
+                for (int i = 1; i < parts.size(); i++) {
+
+                    if (i > 1) {
+                        output.append(" ");
+                    }
+
+                    output.append(parts.get(i));
+                }
+
+                System.out.println(output);
             }
 
             // pwd
             else if (command.equals("pwd")) {
+
                 System.out.println(
                         currentDirectory.getCanonicalPath());
             }
@@ -58,10 +113,14 @@ public class Main {
                 newDir = newDir.getCanonicalFile();
 
                 if (newDir.exists() && newDir.isDirectory()) {
+
                     currentDirectory = newDir;
+
                 } else {
+
                     System.out.println(
-                            "cd: " + path
+                            "cd: "
+                                    + path
                                     + ": No such file or directory");
                 }
             }
@@ -83,6 +142,7 @@ public class Main {
                 } else {
 
                     String pathEnv = System.getenv("PATH");
+
                     String[] paths =
                             pathEnv.split(File.pathSeparator);
 
@@ -96,7 +156,8 @@ public class Main {
                                 && file.canExecute()) {
 
                             System.out.println(
-                                    cmd + " is "
+                                    cmd
+                                            + " is "
                                             + file.getAbsolutePath());
 
                             found = true;
@@ -105,7 +166,9 @@ public class Main {
                     }
 
                     if (!found) {
-                        System.out.println(cmd + ": not found");
+
+                        System.out.println(
+                                cmd + ": not found");
                     }
                 }
             }
@@ -113,10 +176,16 @@ public class Main {
             // external commands
             else {
 
-                String[] parts = command.split(" ");
-                String cmd = parts[0];
+                List<String> parts = parseCommand(command);
+
+                if (parts.isEmpty()) {
+                    continue;
+                }
+
+                String cmd = parts.get(0);
 
                 String pathEnv = System.getenv("PATH");
+
                 String[] paths =
                         pathEnv.split(File.pathSeparator);
 
@@ -142,10 +211,10 @@ public class Main {
                     processArgs.add(cmd);
 
                     for (int i = 1;
-                         i < parts.length;
+                         i < parts.size();
                          i++) {
 
-                        processArgs.add(parts[i]);
+                        processArgs.add(parts.get(i));
                     }
 
                     ProcessBuilder pb =
