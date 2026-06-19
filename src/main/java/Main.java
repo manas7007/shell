@@ -8,21 +8,28 @@ public class Main {
     private static List<String> parseCommand(String input) {
 
         List<String> tokens = new ArrayList<>();
-
         StringBuilder current = new StringBuilder();
 
         boolean inSingleQuotes = false;
+        boolean inDoubleQuotes = false;
 
         for (int i = 0; i < input.length(); i++) {
 
             char c = input.charAt(i);
 
-            if (c == '\'') {
+            if (c == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
                 continue;
             }
 
-            if (Character.isWhitespace(c) && !inSingleQuotes) {
+            if (c == '"' && !inSingleQuotes) {
+                inDoubleQuotes = !inDoubleQuotes;
+                continue;
+            }
+
+            if (Character.isWhitespace(c)
+                    && !inSingleQuotes
+                    && !inDoubleQuotes) {
 
                 if (current.length() > 0) {
                     tokens.add(current.toString());
@@ -64,7 +71,7 @@ public class Main {
             }
 
             // echo
-            else if (command.startsWith("echo ")) {
+            else if (command.startsWith("echo")) {
 
                 List<String> parts = parseCommand(command);
 
@@ -92,14 +99,15 @@ public class Main {
             // cd
             else if (command.startsWith("cd ")) {
 
-                String path = command.substring(3);
+                String path =
+                        command.substring(3).trim();
 
                 File newDir;
 
                 if (path.equals("~")) {
 
-                    String home = System.getenv("HOME");
-                    newDir = new File(home);
+                    newDir =
+                            new File(System.getenv("HOME"));
 
                 } else if (path.startsWith("/")) {
 
@@ -107,20 +115,21 @@ public class Main {
 
                 } else {
 
-                    newDir = new File(currentDirectory, path);
+                    newDir =
+                            new File(currentDirectory, path);
                 }
 
                 newDir = newDir.getCanonicalFile();
 
-                if (newDir.exists() && newDir.isDirectory()) {
+                if (newDir.exists()
+                        && newDir.isDirectory()) {
 
                     currentDirectory = newDir;
 
                 } else {
 
                     System.out.println(
-                            "cd: "
-                                    + path
+                            "cd: " + path
                                     + ": No such file or directory");
                 }
             }
@@ -128,7 +137,8 @@ public class Main {
             // type
             else if (command.startsWith("type ")) {
 
-                String cmd = command.substring(5);
+                String cmd =
+                        command.substring(5).trim();
 
                 if (cmd.equals("echo")
                         || cmd.equals("exit")
@@ -141,23 +151,22 @@ public class Main {
 
                 } else {
 
-                    String pathEnv = System.getenv("PATH");
-
                     String[] paths =
-                            pathEnv.split(File.pathSeparator);
+                            System.getenv("PATH")
+                                    .split(File.pathSeparator);
 
                     boolean found = false;
 
                     for (String path : paths) {
 
-                        File file = new File(path, cmd);
+                        File file =
+                                new File(path, cmd);
 
                         if (file.exists()
                                 && file.canExecute()) {
 
                             System.out.println(
-                                    cmd
-                                            + " is "
+                                    cmd + " is "
                                             + file.getAbsolutePath());
 
                             found = true;
@@ -166,7 +175,6 @@ public class Main {
                     }
 
                     if (!found) {
-
                         System.out.println(
                                 cmd + ": not found");
                     }
@@ -176,7 +184,8 @@ public class Main {
             // external commands
             else {
 
-                List<String> parts = parseCommand(command);
+                List<String> parts =
+                        parseCommand(command);
 
                 if (parts.isEmpty()) {
                     continue;
@@ -184,16 +193,16 @@ public class Main {
 
                 String cmd = parts.get(0);
 
-                String pathEnv = System.getenv("PATH");
-
                 String[] paths =
-                        pathEnv.split(File.pathSeparator);
+                        System.getenv("PATH")
+                                .split(File.pathSeparator);
 
                 File executable = null;
 
                 for (String path : paths) {
 
-                    File file = new File(path, cmd);
+                    File file =
+                            new File(path, cmd);
 
                     if (file.exists()
                             && file.canExecute()) {
@@ -205,20 +214,8 @@ public class Main {
 
                 if (executable != null) {
 
-                    List<String> processArgs =
-                            new ArrayList<>();
-
-                    processArgs.add(cmd);
-
-                    for (int i = 1;
-                         i < parts.size();
-                         i++) {
-
-                        processArgs.add(parts.get(i));
-                    }
-
                     ProcessBuilder pb =
-                            new ProcessBuilder(processArgs);
+                            new ProcessBuilder(parts);
 
                     pb.directory(currentDirectory);
 
@@ -228,7 +225,8 @@ public class Main {
 
                     pb.redirectErrorStream(true);
 
-                    Process process = pb.start();
+                    Process process =
+                            pb.start();
 
                     Scanner processOutput =
                             new Scanner(
@@ -246,7 +244,8 @@ public class Main {
                 } else {
 
                     System.out.println(
-                            command + ": command not found");
+                            command
+                                    + ": command not found");
                 }
             }
         }
