@@ -5,7 +5,7 @@ import java.util.List;
 
 public class Main {
 
-   private static List<String> parseCommand(String input) {
+  private static List<String> parseCommand(String input) {
 
     List<String> tokens = new ArrayList<>();
     StringBuilder current = new StringBuilder();
@@ -17,26 +17,32 @@ public class Main {
 
         char c = input.charAt(i);
 
+        // Single quotes
         if (c == '\'' && !inDoubleQuotes) {
             inSingleQuotes = !inSingleQuotes;
             continue;
         }
 
+        // Double quotes
         if (c == '"' && !inSingleQuotes) {
             inDoubleQuotes = !inDoubleQuotes;
             continue;
         }
 
+        // Backslash escaping ONLY outside quotes
         if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
 
-    if (i + 1 < input.length()) {
-        current.append(input.charAt(i + 1));
-        i++;
-    }
+            if (i + 1 < input.length()) {
+                current.append(input.charAt(i + 1));
+                i++;
+            } else {
+                current.append('\\');
+            }
 
-    continue;
-}
+            continue;
+        }
 
+        // Split on spaces only outside quotes
         if (Character.isWhitespace(c)
                 && !inSingleQuotes
                 && !inDoubleQuotes) {
@@ -57,8 +63,7 @@ public class Main {
     }
 
     return tokens;
-
-    }
+}
 
     public static void main(String[] args) throws Exception {
 
