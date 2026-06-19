@@ -5,47 +5,59 @@ import java.util.List;
 
 public class Main {
 
-    private static List<String> parseCommand(String input) {
+   private static List<String> parseCommand(String input) {
 
-        List<String> tokens = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
+    List<String> tokens = new ArrayList<>();
+    StringBuilder current = new StringBuilder();
 
-        boolean inSingleQuotes = false;
-        boolean inDoubleQuotes = false;
+    boolean inSingleQuotes = false;
+    boolean inDoubleQuotes = false;
 
-        for (int i = 0; i < input.length(); i++) {
+    for (int i = 0; i < input.length(); i++) {
 
-            char c = input.charAt(i);
+        char c = input.charAt(i);
 
-            if (c == '\'' && !inDoubleQuotes) {
-                inSingleQuotes = !inSingleQuotes;
-                continue;
-            }
-
-            if (c == '"' && !inSingleQuotes) {
-                inDoubleQuotes = !inDoubleQuotes;
-                continue;
-            }
-
-            if (Character.isWhitespace(c)
-                    && !inSingleQuotes
-                    && !inDoubleQuotes) {
-
-                if (current.length() > 0) {
-                    tokens.add(current.toString());
-                    current.setLength(0);
-                }
-
-            } else {
-                current.append(c);
-            }
+        if (c == '\'' && !inDoubleQuotes) {
+            inSingleQuotes = !inSingleQuotes;
+            continue;
         }
 
-        if (current.length() > 0) {
-            tokens.add(current.toString());
+        if (c == '"' && !inSingleQuotes) {
+            inDoubleQuotes = !inDoubleQuotes;
+            continue;
         }
 
-        return tokens;
+        if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
+
+    if (i + 1 < input.length()) {
+        current.append(input.charAt(i + 1));
+        i++;
+    }
+
+    continue;
+}
+
+        if (Character.isWhitespace(c)
+                && !inSingleQuotes
+                && !inDoubleQuotes) {
+
+            if (current.length() > 0) {
+                tokens.add(current.toString());
+                current.setLength(0);
+            }
+
+        } else {
+
+            current.append(c);
+        }
+    }
+
+    if (current.length() > 0) {
+        tokens.add(current.toString());
+    }
+
+    return tokens;
+
     }
 
     public static void main(String[] args) throws Exception {
@@ -65,42 +77,51 @@ public class Main {
                 continue;
             }
 
+            List<String> parsed = parseCommand(command);
+
+            if (parsed.isEmpty()) {
+                continue;
+            }
+
+            String cmd = parsed.get(0);
+
             // exit
-            if (command.equals("exit")) {
+            if (cmd.equals("exit")) {
                 break;
             }
 
             // echo
-            else if (command.startsWith("echo")) {
-
-                List<String> parts = parseCommand(command);
+            else if (cmd.equals("echo")) {
 
                 StringBuilder output = new StringBuilder();
 
-                for (int i = 1; i < parts.size(); i++) {
+                for (int i = 1; i < parsed.size(); i++) {
 
                     if (i > 1) {
                         output.append(" ");
                     }
 
-                    output.append(parts.get(i));
+                    output.append(parsed.get(i));
                 }
 
                 System.out.println(output);
             }
 
             // pwd
-            else if (command.equals("pwd")) {
+            else if (cmd.equals("pwd")) {
 
                 System.out.println(
                         currentDirectory.getCanonicalPath());
             }
 
             // cd
-            else if (command.startsWith("cd ")) {
+            else if (cmd.equals("cd")) {
 
-                String path =
-                        command.substring(3).trim();
+                if (parsed.size() < 2) {
+                    continue;
+                }
+
+                String path = parsed.get(1);
 
                 File newDir;
 
@@ -135,19 +156,22 @@ public class Main {
             }
 
             // type
-            else if (command.startsWith("type ")) {
+            else if (cmd.equals("type")) {
 
-                String cmd =
-                        command.substring(5).trim();
+                if (parsed.size() < 2) {
+                    continue;
+                }
 
-                if (cmd.equals("echo")
-                        || cmd.equals("exit")
-                        || cmd.equals("type")
-                        || cmd.equals("pwd")
-                        || cmd.equals("cd")) {
+                String target = parsed.get(1);
+
+                if (target.equals("echo")
+                        || target.equals("exit")
+                        || target.equals("type")
+                        || target.equals("pwd")
+                        || target.equals("cd")) {
 
                     System.out.println(
-                            cmd + " is a shell builtin");
+                            target + " is a shell builtin");
 
                 } else {
 
@@ -160,13 +184,13 @@ public class Main {
                     for (String path : paths) {
 
                         File file =
-                                new File(path, cmd);
+                                new File(path, target);
 
                         if (file.exists()
                                 && file.canExecute()) {
 
                             System.out.println(
-                                    cmd + " is "
+                                    target + " is "
                                             + file.getAbsolutePath());
 
                             found = true;
@@ -176,22 +200,13 @@ public class Main {
 
                     if (!found) {
                         System.out.println(
-                                cmd + ": not found");
+                                target + ": not found");
                     }
                 }
             }
 
             // external commands
             else {
-
-                List<String> parts =
-                        parseCommand(command);
-
-                if (parts.isEmpty()) {
-                    continue;
-                }
-
-                String cmd = parts.get(0);
 
                 String[] paths =
                         System.getenv("PATH")
@@ -215,7 +230,7 @@ public class Main {
                 if (executable != null) {
 
                     ProcessBuilder pb =
-                            new ProcessBuilder(parts);
+                            new ProcessBuilder(parsed);
 
                     pb.directory(currentDirectory);
 
@@ -225,8 +240,7 @@ public class Main {
 
                     pb.redirectErrorStream(true);
 
-                    Process process =
-                            pb.start();
+                    Process process = pb.start();
 
                     Scanner processOutput =
                             new Scanner(
@@ -244,8 +258,7 @@ public class Main {
                 } else {
 
                     System.out.println(
-                            command
-                                    + ": command not found");
+                            command + ": command not found");
                 }
             }
         }
