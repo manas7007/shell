@@ -1,24 +1,31 @@
 import java.util.Scanner;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Main {
+
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
 
         while (true) {
+
             System.out.print("$ ");
 
             String command = scanner.nextLine();
 
+            // exit
             if (command.equals("exit")) {
                 break;
             }
 
-            if (command.startsWith("echo ")) {
+            // echo
+            else if (command.startsWith("echo ")) {
                 System.out.println(command.substring(5));
             }
 
+            // type
             else if (command.startsWith("type ")) {
 
                 String cmd = command.substring(5);
@@ -36,10 +43,12 @@ public class Main {
                     boolean found = false;
 
                     for (String path : paths) {
+
                         File file = new File(path, cmd);
 
                         if (file.exists() && file.canExecute()) {
-                            System.out.println(cmd + " is " + file.getAbsolutePath());
+                            System.out.println(
+                                    cmd + " is " + file.getAbsolutePath());
                             found = true;
                             break;
                         }
@@ -51,9 +60,61 @@ public class Main {
                 }
             }
 
+            // external commands
             else {
-                System.out.println(command + ": command not found");
+
+                String[] parts = command.split(" ");
+                String cmd = parts[0];
+
+                String pathEnv = System.getenv("PATH");
+                String[] paths = pathEnv.split(File.pathSeparator);
+
+                File executable = null;
+
+                for (String path : paths) {
+
+                    File file = new File(path, cmd);
+
+                    if (file.exists() && file.canExecute()) {
+                        executable = file;
+                        break;
+                    }
+                }
+
+                if (executable != null) {
+
+                    List<String> processArgs = new ArrayList<>();
+
+                    // IMPORTANT: use command name, not absolute path
+                    processArgs.add(cmd);
+
+                    for (int i = 1; i < parts.length; i++) {
+                        processArgs.add(parts[i]);
+                    }
+
+                    ProcessBuilder pb = new ProcessBuilder(processArgs);
+
+                    // keep PATH so executable can be found
+                    pb.environment().put("PATH", System.getenv("PATH"));
+
+                    pb.redirectErrorStream(true);
+
+                    Process process = pb.start();
+
+                    Scanner processOutput =
+                            new Scanner(process.getInputStream());
+
+                    while (processOutput.hasNextLine()) {
+                        System.out.println(processOutput.nextLine());
+                    }
+
+                    process.waitFor();
+                } else {
+                    System.out.println(command + ": command not found");
+                }
             }
         }
+
+        scanner.close();
     }
 }
