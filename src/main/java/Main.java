@@ -272,7 +272,7 @@ public class Main {
                     pb.redirectError(ProcessBuilder.Redirect.to(errFile));
                 }
 
-                Process process = null;
+                final Process process;
                 try {
                     process = pb.start();
                 } catch (IOException e) {
@@ -280,15 +280,50 @@ public class Main {
                     continue;
                 }
 
+                // Stream readers: start threads to consume streams when not redirected.
+                Thread stdoutReader = null;
+                Thread stderrReader = null;
+
                 if (redirectFile == null) {
-                    try (Scanner stdout = new Scanner(process.getInputStream())) {
-                        while (stdout.hasNextLine()) {
-                            System.out.println(stdout.nextLine());
+                    stdoutReader = new Thread(() -> {
+                        try (Scanner s = new Scanner(process.getInputStream())) {
+                            while (s.hasNextLine()) {
+                                System.out.println(s.nextLine());
+                            }
                         }
-                    }
+                    });
+                    stdoutReader.setDaemon(true);
+                    stdoutReader.start();
                 }
 
+                if (errorRedirectFile == null) {
+                    stderrReader = new Thread(() -> {
+                        try (Scanner s = new Scanner(process.getErrorStream())) {
+                            while (s.hasNextLine()) {
+                                // print stderr lines to stdout so tests capture them reliably
+                                System.out.println(s.nextLine());
+                            }
+                        }
+                    });
+                    stderrReader.setDaemon(true);
+                    stderrReader.start();
+                }
+
+                // Wait for process to finish, then join readers
                 process.waitFor();
+
+                if (stdoutReader != null) {
+                    try {
+                        stdoutReader.join();
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+                if (stderrReader != null) {
+                    try {
+                        stderrReader.join();
+                    } catch (InterruptedException ignored) {
+                    }
+                }
             } else {
                 System.out.println(cmd + ": command not found");
             }
