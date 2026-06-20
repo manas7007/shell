@@ -122,8 +122,49 @@ File currentDirectory = new File(System.getProperty("user.dir"));
 List<Job> jobs = new ArrayList<>();
 int nextJobId = 1;
 
-        while (true) {
-            System.out.print("$ ");
+       while (true) {
+
+    // AUTO REAP HERE
+
+    List<Job> autoRemove = new ArrayList<>();
+
+    for (Job job : jobs) {
+
+        boolean finished;
+
+        try {
+            job.process.exitValue();
+            finished = true;
+        } catch (IllegalThreadStateException e) {
+            finished = false;
+        }
+
+        if (finished) {
+
+            String cmdText = job.command;
+
+            if (cmdText.endsWith(" &")) {
+                cmdText = cmdText.substring(0, cmdText.length() - 2);
+            }
+
+            System.out.printf(
+                "[%d]+ %-24s %s%n",
+                job.jobId,
+                "Done",
+                cmdText
+            );
+
+            autoRemove.add(job);
+        }
+    }
+
+    jobs.removeAll(autoRemove);
+
+    System.out.print("$ ");
+
+   
+
+
             String commandLine = scanner.nextLine();
             if (commandLine == null) {
                 break;
