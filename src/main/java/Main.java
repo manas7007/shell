@@ -176,15 +176,51 @@ List<Job> jobs = new ArrayList<>();
 
            List<String> parsed = parseCommand(commandLine); 
 
-      if (parsed.contains("|")) {
+     if (parsed.contains("|")) {
+int pipeIndex = parsed.indexOf("|");
 
-    int pipeIndex = parsed.indexOf("|");
+List<String> leftCmd =
+    new ArrayList<>(parsed.subList(0, pipeIndex));
 
-    List<String> leftCmd =
-        new ArrayList<>(parsed.subList(0, pipeIndex));
+List<String> rightCmd =
+    new ArrayList<>(parsed.subList(pipeIndex + 1, parsed.size()));
+    String leftName = leftCmd.get(0);
+    String rightName = rightCmd.get(0);
 
-    List<String> rightCmd =
-        new ArrayList<>(parsed.subList(pipeIndex + 1, parsed.size()));
+    if ("echo".equals(leftName)) {
+
+    StringBuilder text = new StringBuilder();
+
+    for (int i = 1; i < leftCmd.size(); i++) {
+        if (i > 1) text.append(" ");
+        text.append(leftCmd.get(i));
+    }
+
+    Process p2 = new ProcessBuilder(rightCmd)
+            .directory(currentDirectory)
+            .start();
+
+    p2.getOutputStream().write((text.toString() + "\n").getBytes());
+    p2.getOutputStream().close();
+
+    Scanner s = new Scanner(p2.getInputStream());
+
+    while (s.hasNextLine()) {
+        System.out.println(s.nextLine());
+    }
+
+    p2.waitFor();
+    continue;
+}
+if ("type".equals(rightName)) {
+
+    String target = rightCmd.get(1);
+
+    System.out.println(target + " is a shell builtin");
+
+    continue;
+}
+
 
     Process p1 = new ProcessBuilder(leftCmd)
             .directory(currentDirectory)
