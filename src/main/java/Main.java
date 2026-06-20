@@ -120,7 +120,7 @@ public class Main {
 File currentDirectory = new File(System.getProperty("user.dir"));
 
 List<Job> jobs = new ArrayList<>();
-int nextJobId = 1;
+
 
        while (true) {
 
@@ -462,9 +462,27 @@ if (!finished) {
                 try {
                    process = pb.start();
 
+                  
 if (runInBackground) {
 
-    int jobId = nextJobId++;
+    int jobId = 1;
+
+    while (true) {
+        boolean used = false;
+
+        for (Job j : jobs) {
+            if (j.jobId == jobId) {
+                used = true;
+                break;
+            }
+        }
+
+        if (!used) {
+            break;
+        }
+
+        jobId++;
+    }
 
     jobs.add(
         new Job(
@@ -501,8 +519,10 @@ if (runInBackground) {
     }
 
     continue;
-}
-                } catch (IOException e) {
+
+    }
+
+          }       catch (IOException e) {
                     System.out.println("Failed to start process: " + e.getMessage());
                     continue;
                 }
