@@ -176,6 +176,70 @@ List<Job> jobs = new ArrayList<>();
 
            List<String> parsed = parseCommand(commandLine); 
 
+      if (parsed.contains("|")) {
+
+    int pipeIndex = parsed.indexOf("|");
+
+    List<String> leftCmd =
+        new ArrayList<>(parsed.subList(0, pipeIndex));
+
+    List<String> rightCmd =
+        new ArrayList<>(parsed.subList(pipeIndex + 1, parsed.size()));
+
+    Process p1 = new ProcessBuilder(leftCmd)
+            .directory(currentDirectory)
+            .start();
+
+    Process p2 = new ProcessBuilder(rightCmd)
+            .directory(currentDirectory)
+            .start();
+
+    Thread pipeThread = new Thread(() -> {
+        try (
+            var in = p1.getInputStream();
+            var out = p2.getOutputStream()
+        ) {
+            byte[] buffer = new byte[8192];
+
+            int n;
+
+            while ((n = in.read(buffer)) != -1) {
+                out.write(buffer, 0, n);
+                out.flush();
+            }
+
+        } catch (Exception ignored) {
+        }
+    });
+
+    pipeThread.setDaemon(true);
+    pipeThread.start();
+
+    Thread stdoutThread = new Thread(() -> {
+        try (Scanner s = new Scanner(p2.getInputStream())) {
+
+            while (s.hasNextLine()) {
+                System.out.println(s.nextLine());
+            }
+
+        } catch (Exception ignored) {
+        }
+    });
+
+    stdoutThread.start();
+
+    p2.waitFor();       // ONLY wait for head/wc/etc
+    stdoutThread.join();
+
+    try {
+        p1.destroy();
+    } catch (Exception ignored) {
+    }
+
+    continue;
+
+}
+
 String redirectFile = null;
 String errorRedirectFile = null;
 boolean appendOut = false;
