@@ -315,17 +315,36 @@ if (!parsed.isEmpty()) {
             }
           if ("jobs".equals(cmd)) {
 
+    List<Job> runningJobs = new ArrayList<>();
+
     for (Job job : jobs) {
-
         if (job.process.isAlive()) {
-
-            System.out.printf(
-                "[%d]+ %-24s %s%n",
-                job.jobId,
-                "Running",
-                job.command
-            );
+            runningJobs.add(job);
         }
+    }
+
+    int lastIndex = runningJobs.size() - 1;
+    int previousIndex = runningJobs.size() - 2;
+
+    for (int i = 0; i < runningJobs.size(); i++) {
+
+        Job job = runningJobs.get(i);
+
+        String marker = " ";
+
+        if (i == lastIndex) {
+            marker = "+";
+        } else if (i == previousIndex) {
+            marker = "-";
+        }
+
+        System.out.printf(
+            "[%d]%s %-24s %s%n",
+            job.jobId,
+            marker,
+            "Running",
+            job.command
+        );
     }
 
     continue;
