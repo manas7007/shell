@@ -2,6 +2,8 @@ import java.util.Scanner;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 
 public class Main {
 
@@ -118,6 +120,21 @@ public class Main {
             }
 
             List<String> parsed = parseCommand(command);
+            String redirectFile = null;
+
+for (int i = 0; i < parsed.size(); i++) {
+
+    if (parsed.get(i).equals(">") ||
+        parsed.get(i).equals("1>")) {
+
+        if (i + 1 < parsed.size()) {
+            redirectFile = parsed.get(i + 1);
+        }
+
+        parsed = new ArrayList<>(parsed.subList(0, i));
+        break;
+    }
+}
 
             if (parsed.isEmpty()) {
                 continue;
@@ -133,26 +150,48 @@ public class Main {
             // echo
             else if (cmd.equals("echo")) {
 
-                StringBuilder output = new StringBuilder();
+    StringBuilder output = new StringBuilder();
 
-                for (int i = 1; i < parsed.size(); i++) {
+    for (int i = 1; i < parsed.size(); i++) {
 
-                    if (i > 1) {
-                        output.append(" ");
-                    }
+        if (i > 1) {
+            output.append(" ");
+        }
 
-                    output.append(parsed.get(i));
-                }
+        output.append(parsed.get(i));
+    }
 
-                System.out.println(output);
-            }
+    String out = output.toString();
+
+    if (redirectFile != null) {
+
+        Files.writeString(
+                Paths.get(redirectFile),
+                out + "\n");
+
+    } else {
+
+        System.out.println(out);
+    }
+}
 
             // pwd
             else if (cmd.equals("pwd")) {
 
-                System.out.println(
-                        currentDirectory.getCanonicalPath());
-            }
+    String out =
+            currentDirectory.getCanonicalPath();
+
+    if (redirectFile != null) {
+
+        Files.writeString(
+                Paths.get(redirectFile),
+                out + "\n");
+
+    } else {
+
+        System.out.println(out);
+    }
+}
 
             // cd
             else if (cmd.equals("cd")) {
@@ -246,61 +285,75 @@ public class Main {
             }
 
             // external commands
-            else {
+            // external commands
+else {
 
-                String[] paths =
-                        System.getenv("PATH")
-                                .split(File.pathSeparator);
+    String[] paths =
+            System.getenv("PATH")
+                    .split(File.pathSeparator);
 
-                File executable = null;
+    File executable = null;
 
-                for (String path : paths) {
+    for (String path : paths) {
 
-                    File file =
-                            new File(path, cmd);
+        File file =
+                new File(path, cmd);
 
-                    if (file.exists()
-                            && file.canExecute()) {
+        if (file.exists()
+                && file.canExecute()) {
 
-                        executable = file;
-                        break;
-                    }
-                }
+            executable = file;
+            break;
+        }
+    }
 
-                if (executable != null) {
+    if (executable != null) {
 
-                    ProcessBuilder pb =
-                            new ProcessBuilder(parsed);
+        ProcessBuilder pb =
+                new ProcessBuilder(parsed);
 
-                    pb.directory(currentDirectory);
+        pb.directory(currentDirectory);
 
-                    pb.environment().put(
-                            "PATH",
-                            System.getenv("PATH"));
+        pb.environment().put(
+                "PATH",
+                System.getenv("PATH"));
 
-                    pb.redirectErrorStream(true);
+        if (redirectFile != null) {
 
-                    Process process = pb.start();
+            pb.redirectOutput(
+                    ProcessBuilder.Redirect.to(
+                            new File(redirectFile)));
 
-                    Scanner processOutput =
-                            new Scanner(
-                                    process.getInputStream());
+            pb.redirectError(
+                    ProcessBuilder.Redirect.INHERIT);
+        }
 
-                    while (processOutput.hasNextLine()) {
+        Process process = pb.start();
 
-                        System.out.println(
-                                processOutput.nextLine());
-                    }
+        if (redirectFile == null) {
 
-                    process.waitFor();
-                    processOutput.close();
+            Scanner stdout =
+                    new Scanner(
+                            process.getInputStream());
 
-                } else {
+            while (stdout.hasNextLine()) {
 
-                    System.out.println(
-                            command + ": command not found");
-                }
+                System.out.println(
+                        stdout.nextLine());
             }
+
+            stdout.close();
+        }
+
+        process.waitFor();
+
+    } else {
+
+        System.out.println(
+                command + ": command not found");
+    }
+}
+            
         }
 
         scanner.close();
