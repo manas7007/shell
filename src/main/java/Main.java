@@ -118,11 +118,25 @@ public class Main {
                 continue;
             }
 
-            List<String> parsed = parseCommand(commandLine);
-            String redirectFile = null;
-            String errorRedirectFile = null;
-            boolean appendOut = false;
-            boolean appendErr = false;
+           List<String> parsed = parseCommand(commandLine); 
+
+String redirectFile = null;
+String errorRedirectFile = null;
+boolean appendOut = false;
+boolean appendErr = false;
+
+boolean runInBackground = false;
+
+if (!parsed.isEmpty()) {
+
+    String last = parsed.get(parsed.size() - 1);
+
+    if ("&".equals(last)) {
+
+        runInBackground = true;
+        parsed.remove(parsed.size() - 1);
+    }
+}
 
             // Support parsing of >>, 1>>, 2>> and keep other tokens as command
             List<String> cmdParts = new ArrayList<>();
@@ -302,6 +316,7 @@ public class Main {
             }
 
             if (executable != null) {
+               
                 ProcessBuilder pb = new ProcessBuilder(parsed);
                 pb.directory(currentDirectory);
                 pb.environment().put("PATH", System.getenv("PATH"));
@@ -329,7 +344,12 @@ public class Main {
 
                 final Process process;
                 try {
-                    process = pb.start();
+                   process = pb.start();
+
+if (runInBackground) {
+    System.out.println("[1] " + process.pid());
+    continue;
+}
                 } catch (IOException e) {
                     System.out.println("Failed to start process: " + e.getMessage());
                     continue;
