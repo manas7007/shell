@@ -260,7 +260,12 @@ public class Main {
             if ("type".equals(cmd)) {
                 if (parsed.size() < 2) continue;
                 String target = parsed.get(1);
-                if ("echo".equals(target) || "exit".equals(target) || "type".equals(target) || "pwd".equals(target) || "cd".equals(target)) {
+               if ("echo".equals(target) ||
+    "exit".equals(target) ||
+    "type".equals(target) ||
+    "pwd".equals(target) ||
+    "cd".equals(target) ||
+    "jobs".equals(target)) {
                     System.out.println(target + " is a shell builtin");
                 } else {
                     String pathEnv = System.getenv("PATH");
@@ -279,6 +284,9 @@ public class Main {
                 }
                 continue;
             }
+            if ("jobs".equals(cmd)) {
+    continue;
+}
 
             // external commands
             String pathEnv = System.getenv("PATH");
