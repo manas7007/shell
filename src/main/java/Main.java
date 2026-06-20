@@ -176,104 +176,154 @@ List<Job> jobs = new ArrayList<>();
 
            List<String> parsed = parseCommand(commandLine); 
 
-     if (parsed.contains("|")) {
-int pipeIndex = parsed.indexOf("|");
+           if (parsed.contains("|")) {
 
-List<String> leftCmd =
-    new ArrayList<>(parsed.subList(0, pipeIndex));
+    List<List<String>> commands = new ArrayList<>();
+    List<String> current = new ArrayList<>();
 
-List<String> rightCmd =
-    new ArrayList<>(parsed.subList(pipeIndex + 1, parsed.size()));
-    String leftName = leftCmd.get(0);
-    String rightName = rightCmd.get(0);
+    for (String token : parsed) {
+        if ("|".equals(token)) {
+            commands.add(current);
+            current = new ArrayList<>();
+        } else {
+            current.add(token);
+        }
+    }
 
-    if ("echo".equals(leftName)) {
+    commands.add(current);
+
+    List<Process> processes = new ArrayList<>();
+
+    Process previous = null;
+
+    for (int i = 0; i < commands.size(); i++) {
+
+    List<String> command = commands.get(i);
+
+    if ("type".equals(command.get(0))) {
+
+       if (command.size() < 2) {
+    continue;
+}
+
+String target = command.get(1);
+
+        if ("echo".equals(target)
+                || "exit".equals(target)
+                || "type".equals(target)
+                || "pwd".equals(target)
+                || "cd".equals(target)
+                || "jobs".equals(target)) {
+
+            System.out.println(target + " is a shell builtin");
+
+        } else {
+            System.out.println(target + ": not found");
+        }
+
+        for (Process proc : processes) {
+    proc.destroy();
+}
+
+processes.clear();
+continue;
+    }
+
+    if ("echo".equals(command.get(0))) {
 
     StringBuilder text = new StringBuilder();
 
-    for (int i = 1; i < leftCmd.size(); i++) {
-        if (i > 1) text.append(" ");
-        text.append(leftCmd.get(i));
+    for (int j = 1; j < command.size(); j++) {
+        if (j > 1) text.append(" ");
+        text.append(command.get(j));
     }
 
-    Process p2 = new ProcessBuilder(rightCmd)
-            .directory(currentDirectory)
-            .start();
+    ProcessBuilder echoPb =
+        new ProcessBuilder("sh", "-c",
+            "printf '%s\\n' \"" + text.toString() + "\"");
 
-    p2.getOutputStream().write((text.toString() + "\n").getBytes());
-    p2.getOutputStream().close();
+    echoPb.directory(currentDirectory);
 
-    Scanner s = new Scanner(p2.getInputStream());
+    Process p = echoPb.start();
 
-    while (s.hasNextLine()) {
-        System.out.println(s.nextLine());
-    }
-
-    p2.waitFor();
-    continue;
-}
-if ("type".equals(rightName)) {
-
-    String target = rightCmd.get(1);
-
-    System.out.println(target + " is a shell builtin");
+    processes.add(p);
+    previous = p;
 
     continue;
 }
 
+    ProcessBuilder pb = new ProcessBuilder(command);
+    pb.directory(currentDirectory);
 
-    Process p1 = new ProcessBuilder(leftCmd)
-            .directory(currentDirectory)
-            .start();
+    Process p = pb.start();
 
-    Process p2 = new ProcessBuilder(rightCmd)
-            .directory(currentDirectory)
-            .start();
+        if (previous != null) {
 
-    Thread pipeThread = new Thread(() -> {
-        try (
-            var in = p1.getInputStream();
-            var out = p2.getOutputStream()
-        ) {
+    Process prev = previous;
+    Process curr = p;
+
+    new Thread(() -> {
+        try {
+
             byte[] buffer = new byte[8192];
-
             int n;
 
-            while ((n = in.read(buffer)) != -1) {
-                out.write(buffer, 0, n);
-                out.flush();
+            while ((n = prev.getInputStream().read(buffer)) != -1) {
+                curr.getOutputStream().write(buffer, 0, n);
+                curr.getOutputStream().flush();
             }
+
+            curr.getOutputStream().close();
 
         } catch (Exception ignored) {
         }
-    });
+    }).start();
+}
 
-    pipeThread.setDaemon(true);
-    pipeThread.start();
+        processes.add(p);
+        previous = p;
+    }
+    if (processes.isEmpty()) {
+    continue;
+}
 
-    Thread stdoutThread = new Thread(() -> {
-        try (Scanner s = new Scanner(p2.getInputStream())) {
-
-            while (s.hasNextLine()) {
-                System.out.println(s.nextLine());
+    for (Process p : processes) {
+    new Thread(() -> {
+        try (Scanner sc = new Scanner(p.getErrorStream())) {
+            while (sc.hasNextLine()) {
+                System.out.println(sc.nextLine());
             }
-
-        } catch (Exception ignored) {
         }
-    });
+    }).start();
+}
 
-    stdoutThread.start();
+Process last = processes.get(processes.size() - 1);
 
-    p2.waitFor();       // ONLY wait for head/wc/etc
-    stdoutThread.join();
-
+Thread stdoutThread = new Thread(() -> {
     try {
-        p1.destroy();
+
+        byte[] buffer = new byte[8192];
+        int n;
+
+        while ((n = last.getInputStream().read(buffer)) != -1) {
+            System.out.write(buffer, 0, n);
+        }
+
+        System.out.flush();
+
     } catch (Exception ignored) {
     }
+});
+
+stdoutThread.start();
+
+for (Process p : processes) {
+    p.waitFor();
+}
+
+stdoutThread.join();
 
     continue;
-
 }
 
 String redirectFile = null;
