@@ -9,6 +9,18 @@ import java.util.Scanner;
 
 public class Main {
 
+    static class Job {
+        int jobId;
+        Process process;
+        String command;
+
+        Job(int jobId, Process process, String command) {
+            this.jobId = jobId;
+            this.process = process;
+            this.command = command;
+        }
+    }
+
     private static List<String> parseCommand(String input) {
         List<String> tokens = new ArrayList<>();
         StringBuilder current = new StringBuilder();
@@ -105,7 +117,10 @@ public class Main {
 
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
-        File currentDirectory = new File(System.getProperty("user.dir"));
+File currentDirectory = new File(System.getProperty("user.dir"));
+
+List<Job> jobs = new ArrayList<>();
+int nextJobId = 1;
 
         while (true) {
             System.out.print("$ ");
@@ -298,7 +313,21 @@ if (!parsed.isEmpty()) {
                 }
                 continue;
             }
-            if ("jobs".equals(cmd)) {
+          if ("jobs".equals(cmd)) {
+
+    for (Job job : jobs) {
+
+        if (job.process.isAlive()) {
+
+            System.out.printf(
+                "[%d]+ %-24s %s%n",
+                job.jobId,
+                "Running",
+                job.command
+            );
+        }
+    }
+
     continue;
 }
 
@@ -346,7 +375,18 @@ if (!parsed.isEmpty()) {
                    process = pb.start();
 
 if (runInBackground) {
-    System.out.println("[1] " + process.pid());
+
+    int jobId = nextJobId++;
+
+    jobs.add(
+        new Job(
+            jobId,
+            process,
+            String.join(" ", parsed) + " &"
+        )
+    );
+
+    System.out.println("[" + jobId + "] " + process.pid());
 
     if (redirectFile == null) {
         Thread bgOut = new Thread(() -> {
