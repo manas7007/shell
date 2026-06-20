@@ -316,7 +316,6 @@ if (!parsed.isEmpty()) {
             }
 
             if (executable != null) {
-               
                 ProcessBuilder pb = new ProcessBuilder(parsed);
                 pb.directory(currentDirectory);
                 pb.environment().put("PATH", System.getenv("PATH"));
@@ -348,6 +347,31 @@ if (!parsed.isEmpty()) {
 
 if (runInBackground) {
     System.out.println("[1] " + process.pid());
+
+    if (redirectFile == null) {
+        Thread bgOut = new Thread(() -> {
+            try (Scanner s = new Scanner(process.getInputStream())) {
+                while (s.hasNextLine()) {
+                    System.out.println(s.nextLine());
+                }
+            }
+        });
+        bgOut.setDaemon(true);
+        bgOut.start();
+    }
+
+    if (errorRedirectFile == null) {
+        Thread bgErr = new Thread(() -> {
+            try (Scanner s = new Scanner(process.getErrorStream())) {
+                while (s.hasNextLine()) {
+                    System.out.println(s.nextLine());
+                }
+            }
+        });
+        bgErr.setDaemon(true);
+        bgErr.start();
+    }
+
     continue;
 }
                 } catch (IOException e) {
