@@ -2,6 +2,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -120,6 +121,28 @@ public class Main {
             List<String> parsed = parseCommand(commandLine);
             String redirectFile = null;
             String errorRedirectFile = null;
+            boolean appendOut = false;
+            boolean appendErr = false;
+
+            // Support parsing of >>, 1>>, 2>> and keep other tokens as command
+            List<String> cmdParts = new ArrayList<>();
+            for (int i = 0; i < parsed.size(); i++) {
+                String t = parsed.get(i);
+                if (">".equals(t) || "1>".equals(t)) {
+                    if (i + 1 < parsed.size()) redirectFile = parsed.get(++i);
+                } else if (">>".equals(t) || "1>>".equals(t)) {
+                    appendOut = true;
+                    if (i + 1 < parsed.size()) redirectFile = parsed.get(++i);
+                } else if ("2>".equals(t)) {
+                    if (i + 1 < parsed.size()) errorRedirectFile = parsed.get(++i);
+                } else if ("2>>".equals(t)) {
+                    appendErr = true;
+                    if (i + 1 < parsed.size()) errorRedirectFile = parsed.get(++i);
+                } else {
+                    cmdParts.add(t);
+                }
+            }
+            parsed = cmdParts;
 
             for (int i = 0; i < parsed.size(); i++) {
                 String t = parsed.get(i);
@@ -160,13 +183,21 @@ public class Main {
                 if (errorRedirectFile != null) {
                     File errFile = resolveRedirectFile(currentDirectory, errorRedirectFile);
                     ensureParentAndFileExists(errFile);
-                    Files.writeString(errFile.toPath(), "");
+                    if (appendErr) {
+                        Files.writeString(errFile.toPath(), "", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                    } else {
+                        Files.writeString(errFile.toPath(), "", StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+                    }
                 }
 
                 if (redirectFile != null) {
                     File outFile = resolveRedirectFile(currentDirectory, redirectFile);
                     ensureParentAndFileExists(outFile);
-                    Files.writeString(outFile.toPath(), out + "\n");
+                    if (appendOut) {
+                        Files.writeString(outFile.toPath(), out + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                    } else {
+                        Files.writeString(outFile.toPath(), out + "\n", StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+                    }
                 } else {
                     System.out.println(out);
                 }
@@ -180,13 +211,21 @@ public class Main {
                 if (errorRedirectFile != null) {
                     File errFile = resolveRedirectFile(currentDirectory, errorRedirectFile);
                     ensureParentAndFileExists(errFile);
-                    Files.writeString(errFile.toPath(), "");
+                    if (appendErr) {
+                        Files.writeString(errFile.toPath(), "", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                    } else {
+                        Files.writeString(errFile.toPath(), "", StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+                    }
                 }
 
                 if (redirectFile != null) {
                     File outFile = resolveRedirectFile(currentDirectory, redirectFile);
                     ensureParentAndFileExists(outFile);
-                    Files.writeString(outFile.toPath(), out + "\n");
+                    if (appendOut) {
+                        Files.writeString(outFile.toPath(), out + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+                    } else {
+                        Files.writeString(outFile.toPath(), out + "\n", StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+                    }
                 } else {
                     System.out.println(out);
                 }
@@ -264,12 +303,20 @@ public class Main {
                 if (redirectFile != null) {
                     outFile = resolveRedirectFile(currentDirectory, redirectFile);
                     ensureParentAndFileExists(outFile);
-                    pb.redirectOutput(ProcessBuilder.Redirect.to(outFile));
+                    if (appendOut) {
+                        pb.redirectOutput(ProcessBuilder.Redirect.appendTo(outFile));
+                    } else {
+                        pb.redirectOutput(ProcessBuilder.Redirect.to(outFile));
+                    }
                 }
                 if (errorRedirectFile != null) {
                     errFile = resolveRedirectFile(currentDirectory, errorRedirectFile);
                     ensureParentAndFileExists(errFile);
-                    pb.redirectError(ProcessBuilder.Redirect.to(errFile));
+                    if (appendErr) {
+                        pb.redirectError(ProcessBuilder.Redirect.appendTo(errFile));
+                    } else {
+                        pb.redirectError(ProcessBuilder.Redirect.to(errFile));
+                    }
                 }
 
                 final Process process;
