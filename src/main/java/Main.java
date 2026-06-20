@@ -315,20 +315,14 @@ if (!parsed.isEmpty()) {
             }
           if ("jobs".equals(cmd)) {
 
-    List<Job> runningJobs = new ArrayList<>();
+    List<Job> toRemove = new ArrayList<>();
 
-    for (Job job : jobs) {
-        if (job.process.isAlive()) {
-            runningJobs.add(job);
-        }
-    }
+    int lastIndex = jobs.size() - 1;
+    int previousIndex = jobs.size() - 2;
 
-    int lastIndex = runningJobs.size() - 1;
-    int previousIndex = runningJobs.size() - 2;
+    for (int i = 0; i < jobs.size(); i++) {
 
-    for (int i = 0; i < runningJobs.size(); i++) {
-
-        Job job = runningJobs.get(i);
+        Job job = jobs.get(i);
 
         String marker = " ";
 
@@ -338,17 +332,51 @@ if (!parsed.isEmpty()) {
             marker = "-";
         }
 
-        System.out.printf(
-            "[%d]%s %-24s %s%n",
-            job.jobId,
-            marker,
-            "Running",
-            job.command
-        );
+        boolean finished = !job.process.isAlive();
+
+if (!finished) {
+    try {
+        job.process.exitValue();
+        finished = true;
+    } catch (IllegalThreadStateException e) {
+        finished = false;
+    }
+}
+
+if (!finished) {
+
+    System.out.printf(
+        "[%d]%s %-24s %s%n",
+        job.jobId,
+        marker,
+        "Running",
+        job.command
+    );
+
+} else {
+
+            String cmdText = job.command;
+            if (cmdText.endsWith(" &")) {
+                cmdText = cmdText.substring(0, cmdText.length() - 2);
+            }
+
+            System.out.printf(
+                "[%d]%s %-24s %s%n",
+                job.jobId,
+                marker,
+                "Done",
+                cmdText
+            );
+
+            toRemove.add(job);
+        }
     }
 
+    jobs.removeAll(toRemove);
+
     continue;
-}
+          }
+    
 
             // external commands
             String pathEnv = System.getenv("PATH");
